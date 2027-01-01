@@ -110,7 +110,13 @@ func setupLogging() {
 	if err != nil {
 		return
 	}
-	log.SetOutput(io.MultiWriter(os.Stderr, f))
+	// A GUI-subsystem build (-H=windowsgui) has no usable stderr, so only tee
+	// to it when the handle really exists (console run, debug build, redirect).
+	if _, err := os.Stderr.Stat(); err == nil {
+		log.SetOutput(io.MultiWriter(os.Stderr, f))
+	} else {
+		log.SetOutput(f)
+	}
 	log.SetFlags(log.LstdFlags)
 }
 

@@ -44,8 +44,10 @@ assets 由 tools/genicon 生成    托盘图标（ico / png）
 ### Windows
 
 ```powershell
-go build -trimpath -ldflags "-s -w" -o bin\displayhub.exe .
+go build -trimpath -ldflags "-H=windowsgui -s -w" -o bin\displayhub.exe .
 ```
+
+`-H=windowsgui` 必须带：它把程序标记成窗口程序，启动时不会弹出黑色控制台窗口（否则关掉黑框等于退出程序）。或者直接跑 `scripts\build_windows.ps1`。
 
 ### macOS（需在 Mac 上执行）
 
