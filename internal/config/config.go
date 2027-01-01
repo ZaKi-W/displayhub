@@ -36,7 +36,7 @@ type Config struct {
 	Token        string `json:"token,omitempty"`      // optional shared secret, sent as X-Token header
 	Autostart    bool   `json:"autostart"`
 	MonitorIndex int    `json:"monitor_index,omitempty"` // which physical monitor to drive, 0-based
-	MacDDCCmd    string `json:"mac_ddc_cmd,omitempty"`   // macOS only: shell template, {value} replaced by hex value
+	MacDDCCmd    string `json:"mac_ddc_cmd,omitempty"`   // macOS only: shell template, {value} replaced by decimal value
 }
 
 // Default returns the platform-appropriate defaults.

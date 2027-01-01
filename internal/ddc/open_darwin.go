@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"os/exec"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -32,7 +33,11 @@ func (b *darwinBackend) Candidates() []uint16 {
 }
 
 func (b *darwinBackend) SetInput(value uint16) error {
-	cmdline := strings.ReplaceAll(b.template, "{value}", fmt.Sprintf("0x%02x", value))
+	// m1ddc parses numeric arguments with atoi, so a hex prefix becomes zero.
+	cmdline := strings.NewReplacer(
+		"{value}", strconv.FormatUint(uint64(value), 10),
+		"{value_hex}", fmt.Sprintf("0x%02x", value),
+	).Replace(b.template)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	out, err := exec.CommandContext(ctx, "/bin/sh", "-c", cmdline).CombinedOutput()

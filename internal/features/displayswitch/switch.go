@@ -6,12 +6,14 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"sort"
 	"strconv"
+	"sync"
 	"time"
 
 	"displayhub/internal/config"
@@ -19,12 +21,19 @@ import (
 	"displayhub/internal/feature"
 )
 
+const inputSettleTime = 5 * time.Second
+
+var errSwitchBusy = errors.New("显示器正在稳定，请稍后再切换")
+
 // Switch implements feature.Feature.
 type Switch struct {
 	store  *config.Store
 	ddc    ddc.Backend
 	logf   func(string, ...any)
 	client *http.Client
+
+	switchMu   sync.Mutex
+	nextSwitch time.Time
 }
 
 // New creates the feature.
@@ -78,6 +87,32 @@ func (s *Switch) SelfValue() (uint16, error) {
 
 // ApplyInput writes the given input value to the local monitor (no config change).
 func (s *Switch) ApplyInput(v uint16) error {
+	if err := s.beginSwitch(); err != nil {
+		s.logf("skip input %s: %v", config.FormatInput(v), err)
+		return err
+	}
+	defer s.endSwitch()
+	return s.writeLocal(v)
+}
+
+// Reject rapid requests without queuing them for later execution.
+func (s *Switch) beginSwitch() error {
+	if !s.switchMu.TryLock() {
+		return errSwitchBusy
+	}
+	if time.Now().Before(s.nextSwitch) {
+		s.switchMu.Unlock()
+		return errSwitchBusy
+	}
+	return nil
+}
+
+func (s *Switch) endSwitch() {
+	s.nextSwitch = time.Now().Add(inputSettleTime)
+	s.switchMu.Unlock()
+}
+
+func (s *Switch) writeLocal(v uint16) error {
 	if err := s.ddc.SetInput(v); err != nil {
 		s.logf("set input %s locally: %v", config.FormatInput(v), err)
 		return err
@@ -86,10 +121,7 @@ func (s *Switch) ApplyInput(v uint16) error {
 	return nil
 }
 
-// ToSelf makes this machine the active monitor input: it writes self_input
-// locally and, when a peer is configured, asks the peer to write the same
-// value. Both writes are idempotent, so whichever machine still has a live
-// DDC link gets the job done.
+// ToSelf writes self_input locally and uses the peer if the local write fails.
 func (s *Switch) ToSelf() {
 	if err := s.toSelf(); err != nil {
 		s.logf("switch to self failed: %v", err)
@@ -101,21 +133,23 @@ func (s *Switch) toSelf() error {
 	if err != nil {
 		return err
 	}
-	localErr := s.ApplyInput(v)
+	if err := s.beginSwitch(); err != nil {
+		return err
+	}
+	defer s.endSwitch()
 
-	var peerErr error
+	localErr := s.writeLocal(v)
+	if localErr == nil {
+		return nil
+	}
 	cfg := s.store.Get()
-	if cfg.PeerHost != "" {
-		peerErr = s.notifyPeer(cfg, v)
-		if peerErr != nil {
-			s.logf("peer %s fallback: %v", cfg.PeerHost, peerErr)
-		} else {
-			s.logf("peer %s fallback: ok", cfg.PeerHost)
-		}
+	if cfg.PeerHost == "" {
+		return localErr
 	}
-	if localErr != nil && peerErr != nil {
-		return fmt.Errorf("local: %v; peer: %v", localErr, peerErr)
+	if err := s.notifyPeer(cfg, v); err != nil {
+		return fmt.Errorf("local: %v; peer %s: %w", localErr, cfg.PeerHost, err)
 	}
+	s.logf("peer %s fallback: ok", cfg.PeerHost)
 	return nil
 }
 
@@ -219,7 +253,11 @@ func (s *Switch) Routes() []feature.Route {
 
 func (s *Switch) handleSwitch(w http.ResponseWriter, r *http.Request) {
 	if err := s.toSelf(); err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
+		status := http.StatusInternalServerError
+		if errors.Is(err, errSwitchBusy) {
+			status = http.StatusTooManyRequests
+		}
+		writeJSON(w, status, map[string]any{"ok": false, "error": err.Error()})
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
@@ -239,7 +277,11 @@ func (s *Switch) handlePeerSelect(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := s.ApplyInput(v); err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": err.Error()})
+		status := http.StatusInternalServerError
+		if errors.Is(err, errSwitchBusy) {
+			status = http.StatusTooManyRequests
+		}
+		writeJSON(w, status, map[string]any{"ok": false, "error": err.Error()})
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})

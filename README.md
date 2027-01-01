@@ -76,11 +76,11 @@ bash scripts/make_mac_app.sh        # 可选：打成 DisplayHub.app（LSUIEleme
 | `token` | 空 | 可选共享密钥；设置后请求需带 `X-Token` 头或 `?token=` |
 | `autostart` | `false` | 开机自启开关（以菜单勾选为准） |
 | `monitor_index` | `0` | 多显示器时选哪块物理屏 |
-| `mac_ddc_cmd` | `m1ddc display 1 set input {value}` | 仅 macOS：`{value}` 会替换成 `0x0f` 这样的值，按本机 m1ddc 语法调整 |
+| `mac_ddc_cmd` | `m1ddc display 1 set input {value}` | 仅 macOS，`{value}` 会替换为十进制，例如 DP-1 为 `15`。自定义命令需要十六进制时可用 `{value_hex}`。 |
 
 ### 两台机器互备
 
-两台都装好后，各自把 `peer_host` 填成对方 IP、`token` 填成同一个随机串（可选）。按「让我上屏」时：本机写 `0x60` 的同时，会请对端也写**同一个目标值**；`0x60` 读回值不可信所以不做校验，两次写入幂等无害，总能有一边把画面切过来。
+两台都装好后，各自把 `peer_host` 填成对方 IP、`token` 填成同一个随机串（可选）。按「让我上屏」时，先由本机写 `0x60`。本机写入报错时才请对端写同一个目标值。显示器需要时间稳定，切换期间及请求结束后的 5 秒内会拒绝新切换，HTTP 返回 429。`0x60` 读回值不可靠，切换结果以实际画面为准。
 
 ## HTTP API
 

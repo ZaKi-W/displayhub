@@ -5,7 +5,7 @@ package ddc
 type Options struct {
 	// MonitorIndex selects which physical monitor to drive (0-based).
 	MonitorIndex int
-	// CmdTemplate is the macOS-only shell template with {value} replaced by a hex input code.
+	// CmdTemplate is the macOS-only shell template with {value} replaced by a decimal input code.
 	CmdTemplate string
 }
 
