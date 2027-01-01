@@ -2,4 +2,4 @@
 
 package app
 
-func appIcon() []byte { return nil }
+func setTrayIcon() {}

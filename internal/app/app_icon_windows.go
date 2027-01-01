@@ -2,9 +2,15 @@
 
 package app
 
-import _ "embed"
+import (
+	_ "embed"
+
+	"fyne.io/systray"
+)
 
 //go:embed assets/icon.ico
 var iconBytes []byte
 
-func appIcon() []byte { return iconBytes }
+func setTrayIcon() {
+	systray.SetIcon(iconBytes)
+}

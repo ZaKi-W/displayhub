@@ -1,9 +1,22 @@
 # DisplayHub
 
+<p align="center"><img src="brand/logo-128.png" width="112" alt="DisplayHub logo"></p>
+
 一个极轻量的常驻托盘/菜单栏小工具：按快捷键或点一下图标，就把「当前这台机器」切到共享显示器的输入源上。
 同一套 Go 代码，编译出 **Windows** 和 **macOS** 两个版本。
 
 > 首版功能：显示器输入源切换（DDC/CI，VCP `0x60`）。架构按「功能 = 模块」组织，后续亮度、音量等直接加 feature 即可。
+
+## 品牌与图标
+
+- 图形：左右两段弧形托架围着一颗菱形——**两台机器围着一个中枢**（DisplayHub），不带显示器轮廓，不会和 macOS 屏幕共享等系统图标混淆。
+- 配色：紫罗兰 `#6D28D9` → 玫红 `#DB2777` 斜向渐变底 + 纯白图形。
+- 资产：
+  - `brand/logo.svg`（矢量母版）、`brand/logo-512.png`、`brand/logo-128.png`
+  - `internal/app/assets/icon.ico`：Windows 托盘 + exe 内嵌图标（16–256px 多尺寸）
+  - `internal/app/assets/icon.icns`：macOS 应用图标（16–1024px）
+  - `internal/app/assets/tray_template.png` / `tray_regular.png`：macOS 菜单栏模板图标（黑色带透明，系统自动适配明暗菜单栏）
+  - `brand/` 与 `internal/app/assets/` 全部由 `go run ./tools/genicon` 生成，改设计只需改这个文件。
 
 ## 交互
 
@@ -34,7 +47,8 @@ internal/
   hotkeyx/                      热键字符串解析（"Ctrl+Alt+M"）
   autostart/                    开机自启（注册表 Run 项 / LaunchAgent）
   server/                       本机 HTTP API + 局域网互备端点
-assets 由 tools/genicon 生成    托盘图标（ico / png）
+assets 由 tools/genicon 生成    品牌图标（ico / icns / png，矢量母版在 brand/）
+rsrc_windows_amd64.syso         Windows 资源对象：exe 图标 + 版本信息 + manifest（go-winres 生成）
 ```
 
 新增功能 = 在 `internal/features/` 下新建一个包，实现 `feature.Feature`（`Menu()` 返回菜单项、`Routes()` 返回 HTTP 路由），在 `internal/app/app.go` 的 `features` 列表里加一行。
@@ -48,6 +62,16 @@ go build -trimpath -ldflags "-H=windowsgui -s -w" -o bin\displayhub.exe .
 ```
 
 `-H=windowsgui` 必须带：它把程序标记成窗口程序，启动时不会弹出黑色控制台窗口（否则关掉黑框等于退出程序）。或者直接跑 `scripts\build_windows.ps1`。
+
+exe 的图标、版本信息、manifest 来自根目录的 `rsrc_windows_amd64.syso`（已入库，`go build` 自动带上）。改了图标或版本号后用 go-winres 重新生成：
+
+```powershell
+go install github.com/tc-hib/go-winres@latest
+go-winres simply --icon internal/app/assets/icon.ico --manifest gui --arch amd64 --out rsrc `
+  --product-name "DisplayHub" --file-description "DisplayHub - switch shared monitor input from the tray" `
+  --product-version 0.1.0 --file-version 0.1.0 --original-filename displayhub.exe `
+  --copyright "Copyright (c) 2027 DisplayHub contributors"
+```
 
 ### macOS（需在 Mac 上执行）
 

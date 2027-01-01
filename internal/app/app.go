@@ -121,7 +121,7 @@ func setupLogging() {
 }
 
 func (a *App) onReady() {
-	systray.SetIcon(appIcon())
+	setTrayIcon()
 	systray.SetTooltip(fmt.Sprintf("%s · 左键 = 让我上屏 · 右键 = 菜单", config.AppName))
 	systray.SetOnTapped(func() { go a.sw.ToSelf() })
 	a.buildMenu()
