@@ -122,8 +122,9 @@ func setupLogging() {
 
 func (a *App) onReady() {
 	setTrayIcon()
-	systray.SetTooltip(fmt.Sprintf("%s · 左键 = 让我上屏 · 右键 = 菜单", config.AppName))
-	systray.SetOnTapped(func() { go a.sw.ToSelf() })
+	systray.SetTooltip(config.AppName + " · 右键打开菜单")
+	// Keep the menu on right click only. Without a handler, systray also opens it on left click.
+	systray.SetOnTapped(func() {})
 	a.buildMenu()
 	a.applyHotkey()
 }
