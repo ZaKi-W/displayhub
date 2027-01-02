@@ -25,6 +25,9 @@ func TestParseNormalizes(t *testing.T) {
 	if cfg.SelfInput != "0x0f" {
 		t.Errorf("SelfInput = %q, want 0x0f", cfg.SelfInput)
 	}
+	if cfg.OtherInput != Default().OtherInput {
+		t.Errorf("OtherInput = %q, want platform default %q", cfg.OtherInput, Default().OtherInput)
+	}
 	if cfg.Listen != DefaultListen {
 		t.Errorf("Listen = %q, want default", cfg.Listen)
 	}

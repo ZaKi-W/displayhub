@@ -25,6 +25,7 @@
 | **左键单击**托盘 / 菜单栏图标 | 直接「让我上屏」：把显示器切到本机 |
 | **右键单击**图标 | 打开菜单 |
 | 全局快捷键（默认 Windows `Ctrl+Alt+M` / macOS `Ctrl+Alt+M`） | 同上，可在配置里改 |
+| 菜单 → 切到另一台 | 从当前机器把显示器切到另一台。默认 Mac 切 HDMI-1，Windows 切 DP-1 |
 | 菜单 → 试切输入源 | 只发一次切换指令，不改配置（用来确认本机接在哪个口） |
 | 菜单 → 本机输入源 | 勾选本机对应的输入值（Windows 一般是 `0x11` HDMI-1 或 `0x12` HDMI-2；Mac 是 `0x0f` DP-1） |
 | 菜单 → 开机自启 | 勾选后登录即启动 |
@@ -95,6 +96,7 @@ bash scripts/make_mac_app.sh        # 可选：打成 DisplayHub.app（LSUIEleme
 | --- | --- | --- |
 | `name` | `windows` / `mac` | 这台机器的名字（显示用） |
 | `self_input` | `0x11` / `0x0f` | 本机对应的显示器输入值（十六进制） |
+| `other_input` | `0x0f` / `0x11` | 另一台机器接入的显示器输入值，改配置后点「重新加载配置」 |
 | `hotkey` | `Ctrl+Alt+M` | 全局热键；macOS 可用 `Cmd+Alt+M`、`Ctrl+Shift+F9` 等 |
 | `listen` | `0.0.0.0:17890` | HTTP 监听地址（本机 API + 互备端点） |
 | `peer_host` | 空 | 另一台机器的 IP；留空则关闭互备 |

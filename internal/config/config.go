@@ -28,12 +28,13 @@ const (
 type Config struct {
 	Version      int    `json:"version,omitempty"`
 	Name         string `json:"name,omitempty"`
-	SelfInput    string `json:"self_input,omitempty"` // hex VCP 0x60 value of this machine, e.g. "0x11"
-	Hotkey       string `json:"hotkey,omitempty"`     // e.g. "Ctrl+Alt+M", "Ctrl+Shift+F9", "Cmd+Alt+M"
-	Listen       string `json:"listen,omitempty"`     // HTTP listen address for local API + peer endpoint
-	PeerHost     string `json:"peer_host,omitempty"`  // host/IP of the other machine; empty disables peer fallback
-	PeerPort     int    `json:"peer_port,omitempty"`  // 0 => port taken from Listen
-	Token        string `json:"token,omitempty"`      // optional shared secret, sent as X-Token header
+	SelfInput    string `json:"self_input,omitempty"`  // hex VCP 0x60 value of this machine, e.g. "0x11"
+	OtherInput   string `json:"other_input,omitempty"` // VCP 0x60 value of the other machine
+	Hotkey       string `json:"hotkey,omitempty"`      // e.g. "Ctrl+Alt+M", "Ctrl+Shift+F9", "Cmd+Alt+M"
+	Listen       string `json:"listen,omitempty"`      // HTTP listen address for local API + peer endpoint
+	PeerHost     string `json:"peer_host,omitempty"`   // host/IP of the other machine; empty disables peer fallback
+	PeerPort     int    `json:"peer_port,omitempty"`   // 0 => port taken from Listen
+	Token        string `json:"token,omitempty"`       // optional shared secret, sent as X-Token header
 	Autostart    bool   `json:"autostart"`
 	MonitorIndex int    `json:"monitor_index,omitempty"` // which physical monitor to drive, 0-based
 	MacDDCCmd    string `json:"mac_ddc_cmd,omitempty"`   // macOS only: shell template, {value} replaced by decimal value
@@ -42,16 +43,18 @@ type Config struct {
 // Default returns the platform-appropriate defaults.
 func Default() Config {
 	c := Config{
-		Version:   1,
-		Name:      "windows",
-		SelfInput: "0x11",
-		Hotkey:    DefaultHotkey,
-		Listen:    DefaultListen,
-		MacDDCCmd: DefaultMacCmd,
+		Version:    1,
+		Name:       "windows",
+		SelfInput:  "0x11",
+		OtherInput: "0x0f",
+		Hotkey:     DefaultHotkey,
+		Listen:     DefaultListen,
+		MacDDCCmd:  DefaultMacCmd,
 	}
 	if runtime.GOOS == "darwin" {
 		c.Name = "mac"
 		c.SelfInput = "0x0F"
+		c.OtherInput = "0x11"
 	}
 	return c
 }
@@ -152,6 +155,9 @@ func normalize(c *Config) {
 		c.SelfInput = def.SelfInput
 	} else if v, err := ParseInput(c.SelfInput); err == nil {
 		c.SelfInput = FormatInput(v)
+	}
+	if strings.TrimSpace(c.OtherInput) == "" {
+		c.OtherInput = def.OtherInput
 	}
 	if c.MonitorIndex < 0 {
 		c.MonitorIndex = 0

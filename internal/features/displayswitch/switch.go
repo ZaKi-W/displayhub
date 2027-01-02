@@ -80,11 +80,6 @@ func (s *Switch) Candidates() []uint16 {
 	return c
 }
 
-// SelfValue returns the configured input value of this machine.
-func (s *Switch) SelfValue() (uint16, error) {
-	return config.ParseInput(s.store.Get().SelfInput)
-}
-
 // ApplyInput writes the given input value to the local monitor (no config change).
 func (s *Switch) ApplyInput(v uint16) error {
 	if err := s.beginSwitch(); err != nil {
@@ -129,7 +124,19 @@ func (s *Switch) ToSelf() {
 }
 
 func (s *Switch) toSelf() error {
-	v, err := s.SelfValue()
+	cfg := s.store.Get()
+	return s.switchTo(cfg, cfg.SelfInput)
+}
+
+func (s *Switch) toOther() {
+	cfg := s.store.Get()
+	if err := s.switchTo(cfg, cfg.OtherInput); err != nil {
+		s.logf("switch to other failed: %v", err)
+	}
+}
+
+func (s *Switch) switchTo(cfg config.Config, input string) error {
+	v, err := config.ParseInput(input)
 	if err != nil {
 		return err
 	}
@@ -142,7 +149,6 @@ func (s *Switch) toSelf() error {
 	if localErr == nil {
 		return nil
 	}
-	cfg := s.store.Get()
 	if cfg.PeerHost == "" {
 		return localErr
 	}
@@ -199,6 +205,7 @@ func (s *Switch) Menu() []feature.MenuItem {
 			Tooltip: "把显示器切到这台机器",
 			OnClick: s.ToSelf,
 		},
+		{Key: "switch.other", Title: "切到另一台", OnClick: s.toOther},
 		{Separator: true},
 	}
 
